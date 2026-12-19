@@ -1,0 +1,41 @@
+# Copy to wrangler.overrides.toml (git-ignored) and deploy with:
+#   npm run deploy:prod
+name = "sitexing"
+main = "src/index.ts"
+compatibility_date = "2025-08-15"
+
+routes = [
+  { pattern = "example.com/x/*", zone_name = "example.com" },
+  { pattern = "www.example.com/x/*", zone_name = "example.com" }
+]
+
+[vars]
+ENVIRONMENT = "production"
+DEFAULT_CACHE_TTL = "300"
+ROUTES_CONFIG = '''
+{
+  "example.com": {
+    "mountPrefix": "/x",
+    "notFoundUrl": "https://example.com/docs/errors?unknown={key}",
+    "forwardQueryParams": true,
+    "namespaces": {
+      "err": {
+        "caseInsensitive": true,
+        "upstreams": [
+          { "prefix": "APP-", "manifest": "https://app.example.com/docs/errors-index.json" },
+          { "prefix": "API-", "manifest": "https://api.example.com/docs/errors-index.json" }
+        ]
+      },
+      "go": {
+        "caseInsensitive": true,
+        "upstreams": [
+          { "prefix": "", "manifest": "https://example.com/.well-known/sitexing-go.json" }
+        ]
+      }
+    }
+  }
+}
+'''
+
+[observability]
+enabled = true

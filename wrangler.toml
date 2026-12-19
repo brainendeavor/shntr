@@ -1,0 +1,19 @@
+name = "sitexing"
+main = "src/index.ts"
+compatibility_date = "2025-08-15"
+
+# Public Non-Sensitive Defaults ONLY
+# Never commit private routes, custom domains, or production KV IDs here.
+# Use wrangler.overrides.toml (git-ignored) for private deployments.
+[vars]
+ENVIRONMENT = "production"
+DEFAULT_CACHE_TTL = "300"
+ROUTES_CONFIG = "{}"
+
+# Optional KV namespace for instant hot-overrides & ad-hoc shortlinks
+# [[kv_namespaces]]
+# binding = "OVERRIDES"
+# id = "YOUR_KV_NAMESPACE_ID"
+
+[observability]
+enabled = true

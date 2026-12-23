@@ -168,6 +168,7 @@ describe('shntr resolver', () => {
     expect(res.status).toBe(200);
     const body = (await res.json()) as any;
     expect(body.service).toBe('shntr');
+    expect(body.version).toMatch(/^\d+\.\d+\.\d+$/);
     expect(body.tenants[0].mountPrefix).toBe('/~');
     expect(body.tenants[0].namespaces).toEqual(['err', 'to']);
   });
@@ -202,5 +203,48 @@ describe('shntr resolver', () => {
     });
     expect(rootRes.status).toBe(302);
     expect(rootRes.headers.get('Location')).toBe('https://example.com/#showcase');
+  });
+
+  it('interpolates {host} in default tenant manifest URLs for scalable multi-site routing', async () => {
+    const fetcher: ManifestFetcher = {
+      fetchManifest: vi.fn(async (url: string) => {
+        if (url === 'https://alpha.example.org/.well-known/shntr-to.json') {
+          return {
+            version: 1,
+            baseUrl: 'https://alpha.example.org',
+            routes: { docs: '/getting-started' },
+          };
+        }
+        throw new Error(`Unexpected manifest URL: ${url}`);
+      }),
+    };
+
+    const multiSiteConfig: ShntrConfig = {
+      default: {
+        mountPrefix: '/~',
+        namespaces: {
+          to: {
+            caseInsensitive: true,
+            upstreams: [
+              { prefix: '', manifest: 'https://{host}/.well-known/shntr-to.json' },
+            ],
+          },
+        },
+      },
+    };
+
+    const res = await handleShntrRequest({
+      request: new Request('https://www.alpha.example.org/~/to/docs'),
+      config: multiSiteConfig,
+      defaultCacheTtlSeconds: 300,
+      manifestFetcher: fetcher,
+    });
+
+    expect(res.status).toBe(302);
+    expect(res.headers.get('Location')).toBe('https://alpha.example.org/getting-started');
+    expect(fetcher.fetchManifest).toHaveBeenCalledWith(
+      'https://alpha.example.org/.well-known/shntr-to.json',
+      300
+    );
   });
 });

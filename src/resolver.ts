@@ -1,3 +1,4 @@
+import { SHNTR_VERSION } from './version.js';
 import type {
   KVOverrideStore,
   ManifestFetcher,
@@ -239,6 +240,7 @@ export async function handleShntrRequest(
       JSON.stringify(
         {
           service: 'shntr',
+          version: SHNTR_VERSION,
           status: 'ok',
           tenants,
           overridesBound: Boolean(overrides),
@@ -366,10 +368,12 @@ export async function handleShntrRequest(
     );
   }
 
+  const normalizedHost = normalizeHost(host);
   const ttl = upstream.cacheTtlSeconds ?? defaultCacheTtlSeconds;
+  const manifestUrl = upstream.manifest.replace(/\{host\}/g, normalizedHost);
   let manifest: ShntrManifest;
   try {
-    manifest = await manifestFetcher.fetchManifest(upstream.manifest, ttl);
+    manifest = await manifestFetcher.fetchManifest(manifestUrl, ttl);
   } catch (err) {
     return new Response(
       JSON.stringify({
@@ -377,7 +381,7 @@ export async function handleShntrRequest(
         service: 'shntr',
         namespace,
         key: rawKey,
-        upstream: upstream.manifest,
+        upstream: manifestUrl,
         detail: err instanceof Error ? err.message : String(err),
       }),
       {
@@ -397,7 +401,7 @@ export async function handleShntrRequest(
       nsConfig,
       namespace,
       rawKey,
-      `Key "${rawKey}" not found in manifest ${upstream.manifest}`
+      `Key "${rawKey}" not found in manifest ${manifestUrl}`
     );
   }
 

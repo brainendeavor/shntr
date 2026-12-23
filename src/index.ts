@@ -1,4 +1,5 @@
 import { handleShntrRequest, parseConfig } from './resolver.js';
+import { SHNTR_VERSION } from './version.js';
 import type { Env, ManifestFetcher, ShntrManifest } from './types.js';
 
 class EdgeCacheManifestFetcher implements ManifestFetcher {
@@ -14,7 +15,7 @@ class EdgeCacheManifestFetcher implements ManifestFetcher {
     const res = await fetch(url, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'shntr/0.1 (+https://shntr.brainendeavor.com)',
+        'User-Agent': `shntr/${SHNTR_VERSION} (+https://shntr.brainendeavor.com)`,
       },
     });
 

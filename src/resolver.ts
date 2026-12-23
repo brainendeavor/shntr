@@ -3,8 +3,8 @@ import type {
   ManifestFetcher,
   NamespaceConfig,
   RouteEntry,
-  SiteXingConfig,
-  SiteXingManifest,
+  ShntrConfig,
+  ShntrManifest,
   TenantConfig,
   UpstreamConfig,
 } from './types.js';
@@ -19,23 +19,27 @@ export function normalizeHost(hostHeader: string): string {
     .replace(/^www\./, '');
 }
 
+export const DEFAULT_MOUNT_PREFIX = '/~';
+
 export function normalizeMountPrefix(prefix?: string): string {
-  if (!prefix || prefix === '/') return '';
+  if (prefix === undefined) return DEFAULT_MOUNT_PREFIX;
+  if (prefix === '' || prefix === '/') return '';
   const trimmed = prefix.trim().replace(/\/+$/, '');
+  if (!trimmed) return '';
   return trimmed.startsWith('/') ? trimmed : `/${trimmed}`;
 }
 
-export function parseConfig(raw?: string): SiteXingConfig {
+export function parseConfig(raw?: string): ShntrConfig {
   if (!raw || !raw.trim()) return {};
   const parsed = JSON.parse(raw);
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-    throw new Error('[siteXing] ROUTES_CONFIG must be a JSON object keyed by hostname.');
+    throw new Error('[shntr] ROUTES_CONFIG must be a JSON object keyed by hostname.');
   }
-  return parsed as SiteXingConfig;
+  return parsed as ShntrConfig;
 }
 
 export function resolveTenant(
-  config: SiteXingConfig,
+  config: ShntrConfig,
   host: string
 ): { tenantKey: string; tenant: TenantConfig } | null {
   const normalized = normalizeHost(host);
@@ -93,7 +97,7 @@ export function selectUpstream(
 }
 
 function lookupRouteInManifest(
-  manifest: SiteXingManifest,
+  manifest: ShntrManifest,
   key: string,
   caseInsensitive: boolean
 ): { matchedKey: string; entry: RouteEntry } | null {
@@ -172,8 +176,8 @@ function buildNotFoundResponse(
       headers: {
         Location: target,
         'Cache-Control': 'no-store',
-        'X-SiteXing-Status': 'not-found',
-        'X-SiteXing-Reason': reason,
+        'X-Shntr-Status': 'not-found',
+        'X-Shntr-Reason': reason,
       },
     });
   }
@@ -182,7 +186,7 @@ function buildNotFoundResponse(
     JSON.stringify(
       {
         error: 'NOT_FOUND',
-        service: 'siteXing',
+        service: 'shntr',
         namespace,
         key: rawKey,
         reason,
@@ -195,7 +199,7 @@ function buildNotFoundResponse(
       headers: {
         'Content-Type': 'application/json; charset=utf-8',
         'Cache-Control': 'no-store',
-        'X-SiteXing-Status': 'not-found',
+        'X-Shntr-Status': 'not-found',
       },
     }
   );
@@ -203,13 +207,13 @@ function buildNotFoundResponse(
 
 export interface HandleRequestOptions {
   request: Request;
-  config: SiteXingConfig;
+  config: ShntrConfig;
   defaultCacheTtlSeconds: number;
   manifestFetcher: ManifestFetcher;
   overrides?: KVOverrideStore;
 }
 
-export async function handleSiteXingRequest(
+export async function handleShntrRequest(
   opts: HandleRequestOptions
 ): Promise<Response> {
   const { request, config, defaultCacheTtlSeconds, manifestFetcher, overrides } = opts;
@@ -225,7 +229,7 @@ export async function handleSiteXingRequest(
   const host = request.headers.get('Host') || url.host;
 
   // Health & diagnostics endpoint (safe, zero secrets)
-  if (url.pathname === '/' || url.pathname === '/_sitexing/health') {
+  if (url.pathname === '/' || url.pathname === '/_shntr/health') {
     const tenants = Object.entries(config).map(([tenantHost, t]) => ({
       host: tenantHost,
       mountPrefix: normalizeMountPrefix(t.mountPrefix) || '/',
@@ -234,7 +238,7 @@ export async function handleSiteXingRequest(
     return new Response(
       JSON.stringify(
         {
-          service: 'siteXing',
+          service: 'shntr',
           status: 'ok',
           tenants,
           overridesBound: Boolean(overrides),
@@ -258,7 +262,7 @@ export async function handleSiteXingRequest(
     return new Response(
       JSON.stringify({
         error: 'UNKNOWN_TENANT',
-        service: 'siteXing',
+        service: 'shntr',
         host: normalizeHost(host),
       }),
       {
@@ -276,7 +280,7 @@ export async function handleSiteXingRequest(
     return new Response(
       JSON.stringify({
         error: 'INVALID_PATH',
-        service: 'siteXing',
+        service: 'shntr',
         expected: `${mountPrefix}/<namespace>/<key>`,
       }),
       {
@@ -327,7 +331,7 @@ export async function handleSiteXingRequest(
             status: 410,
             headers: {
               'Content-Type': 'application/json; charset=utf-8',
-              'X-SiteXing-Source': 'kv-override',
+              'X-Shntr-Source': 'kv-override',
             },
           });
         }
@@ -342,8 +346,8 @@ export async function handleSiteXingRequest(
           headers: {
             Location: targetUrl,
             'Cache-Control': 'public, max-age=60',
-            'X-SiteXing-Source': 'kv-override',
-            'X-SiteXing-Key': normalizedOverrideKey,
+            'X-Shntr-Source': 'kv-override',
+            'X-Shntr-Key': normalizedOverrideKey,
           },
         });
       }
@@ -363,14 +367,14 @@ export async function handleSiteXingRequest(
   }
 
   const ttl = upstream.cacheTtlSeconds ?? defaultCacheTtlSeconds;
-  let manifest: SiteXingManifest;
+  let manifest: ShntrManifest;
   try {
     manifest = await manifestFetcher.fetchManifest(upstream.manifest, ttl);
   } catch (err) {
     return new Response(
       JSON.stringify({
         error: 'UPSTREAM_MANIFEST_ERROR',
-        service: 'siteXing',
+        service: 'shntr',
         namespace,
         key: rawKey,
         upstream: upstream.manifest,
@@ -423,14 +427,14 @@ export async function handleSiteXingRequest(
   const status = currentEntry.status ?? 302;
   if (status === 410) {
     return new Response(
-      JSON.stringify({ error: 'GONE', service: 'siteXing', key: currentKey }),
+      JSON.stringify({ error: 'GONE', service: 'shntr', key: currentKey }),
       {
         status: 410,
         headers: {
           'Content-Type': 'application/json; charset=utf-8',
           'Cache-Control': `public, max-age=${ttl}`,
-          'X-SiteXing-Source': 'manifest',
-          'X-SiteXing-Key': currentKey,
+          'X-Shntr-Source': 'manifest',
+          'X-Shntr-Key': currentKey,
         },
       }
     );
@@ -449,9 +453,9 @@ export async function handleSiteXingRequest(
     headers: {
       Location: targetUrl,
       'Cache-Control': `public, max-age=${ttl}`,
-      'X-SiteXing-Source': 'manifest',
-      'X-SiteXing-Key': currentKey,
-      ...(redirectedFrom ? { 'X-SiteXing-Deprecated-From': redirectedFrom } : {}),
+      'X-Shntr-Source': 'manifest',
+      'X-Shntr-Key': currentKey,
+      ...(redirectedFrom ? { 'X-Shntr-Deprecated-From': redirectedFrom } : {}),
     },
   });
 }

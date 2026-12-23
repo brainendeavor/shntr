@@ -17,7 +17,7 @@ export interface NamespaceConfig {
 }
 
 export interface TenantConfig {
-  /** URL mount prefix on this domain (e.g. "/x", or "" for dedicated subdomain like go.example.com). */
+  /** URL mount prefix on this domain (default: "/~"; pass "" or "/" for a dedicated subdomain root). */
   mountPrefix?: string;
   /** Default not-found URL template (supports {key}, {namespace}). If omitted, returns strict HTTP 404. */
   notFoundUrl?: string;
@@ -28,7 +28,7 @@ export interface TenantConfig {
 }
 
 /** Map of normalized hostnames (e.g. "example.com" or "default") to TenantConfig. */
-export type SiteXingConfig = Record<string, TenantConfig>;
+export type ShntrConfig = Record<string, TenantConfig>;
 
 export interface RouteEntry {
   /** Target path (relative to manifest.baseUrl) or absolute HTTPS URL. */
@@ -39,7 +39,7 @@ export interface RouteEntry {
   deprecatedBy?: string;
 }
 
-export interface SiteXingManifest {
+export interface ShntrManifest {
   version: number;
   /** Base origin for relative target paths (e.g. "https://docs.example.com"). */
   baseUrl?: string;
@@ -48,7 +48,7 @@ export interface SiteXingManifest {
 }
 
 export interface ManifestFetcher {
-  fetchManifest(url: string, ttlSeconds: number): Promise<SiteXingManifest>;
+  fetchManifest(url: string, ttlSeconds: number): Promise<ShntrManifest>;
 }
 
 export interface KVOverrideStore {

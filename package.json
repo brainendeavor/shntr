@@ -1,5 +1,5 @@
 {
-  "name": "sitexing",
+  "name": "shntr",
   "version": "0.1.0",
   "description": "Decentralized, multi-tenant Cloudflare Worker link switchboard and private URL router",
   "type": "module",

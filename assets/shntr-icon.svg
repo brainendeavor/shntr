@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="shntr logo">
+  <rect width="128" height="128" rx="20" fill="#080b12" />
+  <!-- Incoming white beam -->
+  <polygon points="22,66 49,66 49,78 22,78" fill="#f8fafc" />
+  <!-- Solid chamfered deflector block -->
+  <polygon points="48,46 56,41 64,41 56,46" fill="#475569" />
+  <polygon points="48,46 56,46 77,89 54,89 48,83" fill="#2c3547" />
+  <polygon points="56,46 64,41 85,84 77,89" fill="#3b465c" />
+  <!-- Refracted electric cyan upper ray -->
+  <polygon points="65,57 106,33 106,46 70,67" fill="#00f0ff" />
+  <!-- Refracted violet lower ray -->
+  <polygon points="73,73 106,54 106,67 78,83" fill="#8b5cf6" />
+</svg>

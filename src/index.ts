@@ -1,20 +1,20 @@
-import { handleSiteXingRequest, parseConfig } from './resolver.js';
-import type { Env, ManifestFetcher, SiteXingManifest } from './types.js';
+import { handleShntrRequest, parseConfig } from './resolver.js';
+import type { Env, ManifestFetcher, ShntrManifest } from './types.js';
 
 class EdgeCacheManifestFetcher implements ManifestFetcher {
-  async fetchManifest(url: string, ttlSeconds: number): Promise<SiteXingManifest> {
+  async fetchManifest(url: string, ttlSeconds: number): Promise<ShntrManifest> {
     const cache = (caches as unknown as { default: Cache }).default;
     const cacheKey = new Request(url, { method: 'GET' });
 
     const cached = await cache.match(cacheKey);
     if (cached) {
-      return (await cached.json()) as SiteXingManifest;
+      return (await cached.json()) as ShntrManifest;
     }
 
     const res = await fetch(url, {
       headers: {
         Accept: 'application/json',
-        'User-Agent': 'siteXing/0.1 (+https://sitexing.brainendeavor.com)',
+        'User-Agent': 'shntr/0.1 (+https://shntr.brainendeavor.com)',
       },
     });
 
@@ -23,7 +23,7 @@ class EdgeCacheManifestFetcher implements ManifestFetcher {
     }
 
     const bodyText = await res.text();
-    const parsed = JSON.parse(bodyText) as SiteXingManifest;
+    const parsed = JSON.parse(bodyText) as ShntrManifest;
 
     const toCache = new Response(bodyText, {
       status: 200,
@@ -58,7 +58,7 @@ export default {
 
     const defaultTtl = Math.max(1, Number(env.DEFAULT_CACHE_TTL || 300) || 300);
 
-    return handleSiteXingRequest({
+    return handleShntrRequest({
       request,
       config,
       defaultCacheTtlSeconds: defaultTtl,

@@ -1,12 +1,12 @@
 # Copy to wrangler.overrides.toml (git-ignored) and deploy with:
 #   npm run deploy:prod
-name = "sitexing"
+name = "shntr"
 main = "src/index.ts"
 compatibility_date = "2025-08-15"
 
 routes = [
-  { pattern = "example.com/x/*", zone_name = "example.com" },
-  { pattern = "www.example.com/x/*", zone_name = "example.com" }
+  { pattern = "example.com/~/*", zone_name = "example.com" },
+  { pattern = "www.example.com/~/*", zone_name = "example.com" }
 ]
 
 [vars]
@@ -15,7 +15,7 @@ DEFAULT_CACHE_TTL = "300"
 ROUTES_CONFIG = '''
 {
   "example.com": {
-    "mountPrefix": "/x",
+    "mountPrefix": "/~",
     "notFoundUrl": "https://example.com/docs/errors?unknown={key}",
     "forwardQueryParams": true,
     "namespaces": {
@@ -26,10 +26,10 @@ ROUTES_CONFIG = '''
           { "prefix": "API-", "manifest": "https://api.example.com/docs/errors-index.json" }
         ]
       },
-      "go": {
+      "to": {
         "caseInsensitive": true,
         "upstreams": [
-          { "prefix": "", "manifest": "https://example.com/.well-known/sitexing-go.json" }
+          { "prefix": "", "manifest": "https://example.com/.well-known/shntr-to.json" }
         ]
       }
     }
